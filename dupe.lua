@@ -156,8 +156,8 @@ end
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-getgenv().AutoRolling = false
-getgenv().AutoReset = false
+getgenv().AutoRolling = true
+getgenv().AutoReset = true
 getgenv().ResetDelay = 1.0
 
 if game:GetService("CoreGui"):FindFirstChild("DupeGlitchGui_PainKillers") then
