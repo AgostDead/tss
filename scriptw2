@@ -184,6 +184,7 @@ getgenv().DelayMin = 0.5; getgenv().DelayMax = 1.0
 getgenv().WS_Value = nil; getgenv().JP_Value = nil
 getgenv().AutoBossMuscle = false; getgenv().AutoBossWhite = false; getgenv().AutoBossGreen = false
 getgenv().AutoBossMulti_43_200 = false; getgenv().AutoBossMulti_43_1K = false
+getgenv().AutoBossMulti_200_1K = false -- ДОБАВЛЕНО
 getgenv().AutoJoinBattle = false; getgenv().AutoResetRNG = false; getgenv().ResetDelay = 1
 getgenv().LowGraphics = false; getgenv().NightTimeMode = false
 getgenv().AutoJumpAFK = false; getgenv().AutoJumpDelay = 5
@@ -243,7 +244,7 @@ local function SafeTP(pos)
 end
 
 ----------------------------------------------------
--- 👑 OWNER PANEL (локально, без Firebase)
+-- 👑 OWNER PANEL
 ----------------------------------------------------
 if LocalPlayer.UserId == OWNER_USER_ID then
     local OwnerTab = Window:CreateTab("👑 Owner Panel", 4483362458)
@@ -251,14 +252,12 @@ if LocalPlayer.UserId == OWNER_USER_ID then
     local targetSinglePlayer = ""
 
     OwnerTab:CreateSection("— Owner Announcement (local only) —")
-
     OwnerTab:CreateInput({
         Name = "💬 Input Message",
         PlaceholderText = "Enter announcement / message...",
         RemoveTextAfterFocusLost = false,
         Callback = function(Text) targetOwnerMessage = Text end,
     })
-
     OwnerTab:CreateInput({
         Name = "👤 Target Player (empty = ALL)",
         PlaceholderText = "Enter Username or DisplayName...",
@@ -270,7 +269,6 @@ if LocalPlayer.UserId == OWNER_USER_ID then
         if targetOwnerMessage == "" then
             return Rayfield:Notify({ Title = "Owner System", Content = "Please enter a message first!", Duration = 3 })
         end
-        -- Локальное уведомление (без внешних запросов)
         Rayfield:Notify({
             Title = title,
             Content = "[" .. target .. "] " .. targetOwnerMessage,
@@ -288,7 +286,6 @@ if LocalPlayer.UserId == OWNER_USER_ID then
             BroadcastLocal(targetSinglePlayer, "📩 Message from Owner")
         end,
     })
-
     OwnerTab:CreateButton({
         Name = "📢 Send to All Players (local)",
         Callback = function() BroadcastLocal("ALL", "📢 Global message from Owner") end,
@@ -335,13 +332,10 @@ MainTab:CreateInput({
    Name = "💧 Collect Speed ⚡️",
    PlaceholderText = "Default: 0.05",
    RemoveTextAfterFocusLost = false,
-   Callback = function(Text)
-      getgenv().CollectSpeed = tonumber(Text) or 0.05
-   end,
+   Callback = function(Text) getgenv().CollectSpeed = tonumber(Text) or 0.05 end,
 })
 
 MainTab:CreateSection("— Player Utilities —")
-
 MainTab:CreateToggle({
    Name = "👑 Auto Get Crown (Tp)",
    CurrentValue = false,
@@ -534,7 +528,6 @@ end)
 
 MainTab:CreateSection("— Auto Solution ChatQuest V2 —")
 local SolutionLabel = MainTab:CreateLabel("Last Math: None | Reward: None")
-
 MainTab:CreateToggle({
    Name = "🛑 Hide Answer",
    CurrentValue = false,
@@ -545,17 +538,13 @@ MainTab:CreateInput({
    Name = "🕛 Delay Answer Min",
    PlaceholderText = "Default: 0.5",
    RemoveTextAfterFocusLost = false,
-   Callback = function(Text)
-      local n = tonumber(Text); if n then getgenv().DelayMin = n end
-   end,
+   Callback = function(Text) local n = tonumber(Text); if n then getgenv().DelayMin = n end end,
 })
 MainTab:CreateInput({
    Name = "🕧 Delay Answer Max",
    PlaceholderText = "Default: 1.0",
    RemoveTextAfterFocusLost = false,
-   Callback = function(Text)
-      local n = tonumber(Text); if n then getgenv().DelayMax = n end
-   end,
+   Callback = function(Text) local n = tonumber(Text); if n then getgenv().DelayMax = n end end,
 })
 
 local currentActiveMathMessage = ""
@@ -696,19 +685,13 @@ LocalPlayer.CharacterAdded:Connect(ApplyCustomStats)
 -- 🌀 GLITCHES
 ----------------------------------------------------
 local GlitchesTab = Window:CreateTab("🌀 Glitches", 4483362458)
-
 GlitchesTab:CreateButton({
     Name = "Fire ISpySomeonesItems",
-    Callback = function()
-        loadstring(game:HttpGet(SPY_URL))()
-    end
+    Callback = function() loadstring(game:HttpGet(SPY_URL))() end
 })
-
 GlitchesTab:CreateButton({
     Name = "Fire Rolling Reward [LIMITED]",
-    Callback = function()
-        loadstring(game:HttpGet(DUPE_URL))()
-    end
+    Callback = function() loadstring(game:HttpGet(DUPE_URL))() end
 })
 
 ----------------------------------------------------
@@ -779,7 +762,8 @@ local activeTargetBoss, isBossWaitingDelay = nil, false
 
 local BossToggleFlags = {
     "AutoBossMuscleFlag","AutoBossWhiteFlag","AutoBossGreenFlag",
-    "AutoBossMulti_43_200_Flag","AutoBossMulti_43_1K_Flag"
+    "AutoBossMulti_43_200_Flag","AutoBossMulti_43_1K_Flag",
+    "AutoBossMulti_200_1K_Flag" -- ДОБАВЛЕНО
 }
 local function DisableOtherBossToggles(currentFlag)
     getgenv().AutoBossMuscle       = (currentFlag == "AutoBossMuscleFlag")
@@ -787,6 +771,7 @@ local function DisableOtherBossToggles(currentFlag)
     getgenv().AutoBossGreen        = (currentFlag == "AutoBossGreenFlag")
     getgenv().AutoBossMulti_43_200 = (currentFlag == "AutoBossMulti_43_200_Flag")
     getgenv().AutoBossMulti_43_1K  = (currentFlag == "AutoBossMulti_43_1K_Flag")
+    getgenv().AutoBossMulti_200_1K = (currentFlag == "AutoBossMulti_200_1K_Flag") -- ДОБАВЛЕНО
     currentSequenceIndex = 1
     activeTargetBoss = nil
     isBossWaitingDelay = false
@@ -807,7 +792,6 @@ BossTab:CreateToggle({
       if Value then DisableOtherBossToggles("AutoBossMuscleFlag") else getgenv().AutoBossMuscle = false end
    end,
 })
-
 BossTab:CreateToggle({
    Name = "⚔️ Auto Boss lvl 200 (White)",
    CurrentValue = false,
@@ -816,7 +800,6 @@ BossTab:CreateToggle({
       if Value then DisableOtherBossToggles("AutoBossWhiteFlag") else getgenv().AutoBossWhite = false end
    end,
 })
-
 BossTab:CreateToggle({
    Name = "⚔️ Auto Boss lvl 1K (Green)",
    CurrentValue = false,
@@ -836,13 +819,22 @@ BossTab:CreateToggle({
       if Value then DisableOtherBossToggles("AutoBossMulti_43_200_Flag") else getgenv().AutoBossMulti_43_200 = false end
    end,
 })
-
 BossTab:CreateToggle({
    Name = "🔄 Auto Boss lvl 43 -> 1K",
    CurrentValue = false,
    Flag = "AutoBossMulti_43_1K_Flag",
    Callback = function(Value)
       if Value then DisableOtherBossToggles("AutoBossMulti_43_1K_Flag") else getgenv().AutoBossMulti_43_1K = false end
+   end,
+})
+
+-- ДОБАВЛЕНА КНОПКА 200 -> 1K
+BossTab:CreateToggle({
+   Name = "🔄 Auto Boss lvl 200 -> 1K",
+   CurrentValue = false,
+   Flag = "AutoBossMulti_200_1K_Flag",
+   Callback = function(Value)
+      if Value then DisableOtherBossToggles("AutoBossMulti_200_1K_Flag") else getgenv().AutoBossMulti_200_1K = false end
    end,
 })
 
@@ -967,6 +959,12 @@ task.spawn(function()
         elseif getgenv().AutoBossMulti_43_1K then
             ExecuteBossLogic({
                 {name = "Muscle", pos = Vector3.new(317, 317, -25)},
+                {name = "White", pos = Vector3.new(116, 317, -43)},
+                {name = "Green", pos = Vector3.new(-150, 353, -169)}
+            })
+        -- ДОБАВЛЕНА ЛОГИКА 200 -> 1K
+        elseif getgenv().AutoBossMulti_200_1K then
+            ExecuteBossLogic({
                 {name = "White", pos = Vector3.new(116, 317, -43)},
                 {name = "Green", pos = Vector3.new(-150, 353, -169)}
             })
@@ -1252,7 +1250,6 @@ CommentTab:CreateButton({
             local timeLeft = COMMENT_COOLDOWN - (currentTime - lastCommentTime)
             return Rayfield:Notify({ Title = "Please Wait.", Content = string.format("Too fast! Wait %d seconds.", timeLeft), Duration = 4 })
         end
-        -- Вебхук не настроен — просто локальное уведомление
         lastCommentTime = os.time()
         Rayfield:Notify({
             Title = "Success.",
@@ -1427,111 +1424,20 @@ SettingsTab:CreateButton({
 })
 
 ----------------------------------------------------
--- Логгер выполнения (вебхук отключён)
-----------------------------------------------------
-task.spawn(function()
-    -- EXEC_WEBHOOK == "-" → ничего не отправляем
-    if EXEC_WEBHOOK == "-" or EXEC_WEBHOOK == "" then return end
-    pcall(function()
-        local MarketplaceService = game:GetService("MarketplaceService")
-        if game.GameId == 0 then repeat task.wait() until game.GameId ~= 0 end
-        local rawGameName = ""
-        local apiSuccess, info = pcall(function()
-            return MarketplaceService:GetProductInfo(game.GameId, Enum.InfoType.GamePass)
-        end)
-        if apiSuccess and info and info.Name then
-            rawGameName = info.Name
-        else
-            rawGameName = (workspace.Name ~= "Workspace") and workspace.Name or game.Name
-        end
-        local data = {
-            ["embeds"] = {{
-                ["title"] = "🚀 Script Executed!",
-                ["description"] = "**TSS Script (World 2).**",
-                ["color"] = 16776960,
-                ["fields"] = {
-                    { ["name"] = "👤 Username", ["value"] = LocalPlayer.Name, ["inline"] = false },
-                    { ["name"] = "🆔 UserID", ["value"] = tostring(LocalPlayer.UserId), ["inline"] = false },
-                    { ["name"] = "🎮 Game", ["value"] = rawGameName .. " (" .. tostring(game.PlaceId) .. ")", ["inline"] = false }
-                },
-                ["footer"] = { ["text"] = "TSS Logger" }
-            }}
-        }
-        universalRequest({
-            Url = EXEC_WEBHOOK,
-            Method = "POST",
-            Headers = { ["content-type"] = "application/json" },
-            Body = HttpService:JSONEncode(data)
-        })
-    end)
-end)
-
-Rayfield:Notify({
-   Title = "Update Complete!",
-   Content = "Version v1.6.5",
-   Duration = 5,
-   Image = 4483362458,
-})
-
-----------------------------------------------------
--- Авто-загрузка конфига при старте
-----------------------------------------------------
-task.spawn(function()
-    task.wait(1)
-    local AUTOLOAD_FILE = "TSSHub_AutoLoad.json"
-    if isfile(AUTOLOAD_FILE) then
-        local ok, content = pcall(function() return readfile(AUTOLOAD_FILE) end)
-        if ok then
-            local okDec, autoData = pcall(function() return HttpService:JSONDecode(content) end)
-            if okDec and autoData and autoData.AutoLoadConfig then
-                local autoConfigName = autoData.AutoLoadConfig
-                local configFile = "TSSHub_Config_" .. autoConfigName .. ".json"
-                if isfile(configFile) then
-                    local okRead, configContent = pcall(function() return readfile(configFile) end)
-                    if okRead then
-                        local okParse, configData = pcall(function() return HttpService:JSONDecode(configContent) end)
-                        if okParse and type(configData) == "table" then
-                            for flagName, savedValue in pairs(configData) do
-                                if Rayfield.Flags[flagName] and Rayfield.Flags[flagName].Set then
-                                    Rayfield.Flags[flagName]:Set(savedValue)
-                                end
-                            end
-                            activeConfigName = autoConfigName
-                            ConfigStatusLabel:Set("Active Config: [" .. activeConfigName .. "]")
-                            Rayfield:Notify({
-                                Title = "Auto Loaded!",
-                                Content = "Applied configuration: [" .. autoConfigName .. "]",
-                                Duration = 4
-                            })
-                        end
-                    end
-                end
-            end
-        end
-    end
-end)
-
-----------------------------------------------------
--- ☠️ KILL AURA (Убийство игроков)
+-- ☠️ KILL AURA (ДОБАВЛЕНО)
 ----------------------------------------------------
 local KillAuraTab = Window:CreateTab("☠️ Kill Aura", 4483362458)
+KillAuraTab:CreateSection("— Настройки —")
 
--- Список для хранения друзей (по UserId, чтобы никто не подделал ник)
 getgenv().KillAuraWhitelist = {}
 
--- Функция проверки: враг или друг?
 local function IsEnemy(player)
     if player == LocalPlayer then return false end
     if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return false end
-    
-    -- Если ID игрока есть в белом списке — это друг
-    if getgenv().KillAuraWhitelist[player.UserId] then
-        return false 
-    end
-    return true -- Иначе враг
+    if getgenv().KillAuraWhitelist[player.UserId] then return false end
+    return true
 end
 
--- Функция убийства одного игрока
 local function KillPlayer(player)
     if not IsEnemy(player) then return end
     local char = player.Character
@@ -1540,24 +1446,19 @@ local function KillPlayer(player)
     local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
     
     if hrp and myHRP then
-        -- ТП врага прямо вплотную (0, 0, -1)
         hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -1)
         
-        -- Атака через Combat
         local combat = myChar:FindFirstChild("Combat")
         if combat and combat:FindFirstChild("RemoteUse") then
             combat.RemoteUse:FireServer(player)
         end
         
-        -- Атака кликом
         pcall(function()
             VirtualUser:Button1Down(Vector2.new(0,0))
             VirtualUser:Button1Up(Vector2.new(0,0))
         end)
     end
 end
-
-KillAuraTab:CreateSection("— Настройки —")
 
 KillAuraTab:CreateButton({
    Name = "💀 Убить всех сейчас (Кроме друзей)",
@@ -1599,29 +1500,111 @@ KillAuraTab:CreateToggle({
 
 KillAuraTab:CreateSection("— 🛡️ Выбери друзей (White List) —")
 
--- Создаем тумблер для каждого игрока, который сейчас на сервере
 for _, p in ipairs(Players:GetPlayers()) do
    if p ~= LocalPlayer then
       KillAuraTab:CreateToggle({
          Name = "🛡️ " .. p.Name,
-         CurrentValue = false, -- По умолчанию все враги
+         CurrentValue = false,
          Flag = "Whitelist_" .. p.UserId,
          Callback = function(Value)
             if Value then
-               getgenv().KillAuraWhitelist[p.UserId] = true -- Добавили в друзья
+               getgenv().KillAuraWhitelist[p.UserId] = true
             else
-               getgenv().KillAuraWhitelist[p.UserId] = nil  -- Убрали из друзей
+               getgenv().KillAuraWhitelist[p.UserId] = nil
             end
          end,
       })
    end
 end
 
--- Если кто-то зайдет ПОСЛЕ запуска скрипта, мы просто добавим уведомление
 Players.PlayerAdded:Connect(function(newPlayer)
     Rayfield:Notify({
         Title = "Новый игрок",
         Content = newPlayer.Name .. " зашел. Перезапусти скрипт, чтобы добавить его в список!",
         Duration = 5
     })
+end)
+
+----------------------------------------------------
+-- Логгер выполнения (вебхук отключён)
+----------------------------------------------------
+task.spawn(function()
+    if EXEC_WEBHOOK == "-" or EXEC_WEBHOOK == "" then return end
+    pcall(function()
+        local MarketplaceService = game:GetService("MarketplaceService")
+        if game.GameId == 0 then repeat task.wait() until game.GameId ~= 0 end
+        local rawGameName = ""
+        local apiSuccess, info = pcall(function()
+            return MarketplaceService:GetProductInfo(game.GameId, Enum.InfoType.GamePass)
+        end)
+        if apiSuccess and info and info.Name then
+            rawGameName = info.Name
+        else
+            rawGameName = (workspace.Name ~= "Workspace") and workspace.Name or game.Name
+        end
+        local data = {
+            ["embeds"] = {{
+                ["title"] = "🚀 Script Executed!",
+                ["description"] = "**TSS Script (World 2).**",
+                ["color"] = 16776960,
+                ["fields"] = {
+                    { ["name"] = "👤 Username", ["value"] = LocalPlayer.Name, ["inline"] = false },
+                    { ["name"] = "🆔 UserID", ["value"] = tostring(LocalPlayer.UserId), ["inline"] = false },
+                    { ["name"] = "🎮 Game", ["value"] = rawGameName .. " (" .. tostring(game.PlaceId) .. ")", ["inline"] = false }
+                },
+                ["footer"] = { ["text"] = "TSS Logger" }
+            }}
+        }
+        universalRequest({
+            Url = EXEC_WEBHOOK,
+            Method = "POST",
+            Headers = { ["content-type"] = "application/json" },
+            Body = HttpService:JSONEncode(data)
+        })
+    end)
+end)
+
+Rayfield:Notify({
+   Title = "Update Complete!",
+   Content = "Version v1.6.5 + Kill Aura + Boss 200->1K",
+   Duration = 5,
+   Image = 4483362458,
+})
+
+----------------------------------------------------
+-- Авто-загрузка конфига при старте
+----------------------------------------------------
+task.spawn(function()
+    task.wait(1)
+    local AUTOLOAD_FILE = "TSSHub_AutoLoad.json"
+    if isfile(AUTOLOAD_FILE) then
+        local ok, content = pcall(function() return readfile(AUTOLOAD_FILE) end)
+        if ok then
+            local okDec, autoData = pcall(function() return HttpService:JSONDecode(content) end)
+            if okDec and autoData and autoData.AutoLoadConfig then
+                local autoConfigName = autoData.AutoLoadConfig
+                local configFile = "TSSHub_Config_" .. autoConfigName .. ".json"
+                if isfile(configFile) then
+                    local okRead, configContent = pcall(function() return readfile(configFile) end)
+                    if okRead then
+                        local okParse, configData = pcall(function() return HttpService:JSONDecode(configContent) end)
+                        if okParse and type(configData) == "table" then
+                            for flagName, savedValue in pairs(configData) do
+                                if Rayfield.Flags[flagName] and Rayfield.Flags[flagName].Set then
+                                    Rayfield.Flags[flagName]:Set(savedValue)
+                                end
+                            end
+                            activeConfigName = autoConfigName
+                            ConfigStatusLabel:Set("Active Config: [" .. activeConfigName .. "]")
+                            Rayfield:Notify({
+                                Title = "Auto Loaded!",
+                                Content = "Applied configuration: [" .. autoConfigName .. "]",
+                                Duration = 4
+                            })
+                        end
+                    end
+                end
+            end
+        end
+    end
 end)
