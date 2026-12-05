@@ -1510,3 +1510,114 @@ task.spawn(function()
         end
     end
 end)
+
+----------------------------------------------------
+-- ☠️ KILL AURA (Убийство игроков)
+----------------------------------------------------
+local KillAuraTab = Window:CreateTab("☠️ Kill Aura", 4483362458)
+
+KillAuraTab:CreateSection("— Настройки —")
+
+getgenv().KillAuraWhitelist = {}
+
+KillAuraTab:CreateInput({
+   Name = "🛡️ Белый список (ники через запятую)",
+   PlaceholderText = "Например: Friend1, Friend2",
+   RemoveTextAfterFocusLost = false,
+   Callback = function(Text)
+      getgenv().KillAuraWhitelist = {}
+      for name in string.gmatch(Text, "([^,]+)") do
+         table.insert(getgenv().KillAuraWhitelist, string.lower(string.gsub(name, "^%s*(.-)%s*$", "%1")))
+      end
+   end,
+})
+
+local function IsEnemy(player)
+    if player == LocalPlayer then return false end
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return false end
+    
+    if getgenv().KillAuraWhitelist then
+        for _, name in ipairs(getgenv().KillAuraWhitelist) do
+            if string.lower(player.Name):find(name, 1, true) or string.lower(player.DisplayName):find(name, 1, true) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+local function KillPlayer(player)
+    if not IsEnemy(player) then return end
+    local char = player.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local myChar = LocalPlayer.Character
+    local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+    
+    if hrp and myHRP then
+        hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -3)
+        
+        local combat = myChar:FindFirstChild("Combat")
+        if combat and combat:FindFirstChild("RemoteUse") then
+            combat.RemoteUse:FireServer(player)
+        end
+        
+        pcall(function()
+            VirtualUser:Button1Down(Vector2.new(0,0))
+            VirtualUser:Button1Up(Vector2.new(0,0))
+        end)
+    end
+end
+
+KillAuraTab:CreateSection("— Действия —")
+
+KillAuraTab:CreateButton({
+   Name = "💀 Убить всех сейчас (Кроме друзей)",
+   Callback = function()
+      local count = 0
+      for _, p in ipairs(Players:GetPlayers()) do
+         if IsEnemy(p) then
+            KillPlayer(p)
+            count = count + 1
+            task.wait(0.05)
+         end
+      end
+      Rayfield:Notify({ Title = "Kill Aura", Content = "Атаковано игроков: " .. count, Duration = 3 })
+   end,
+})
+
+getgenv().KillAuraActive = false
+KillAuraTab:CreateToggle({
+   Name = "🔄 Авто-убийство (Kill Aura)",
+   CurrentValue = false,
+   Flag = "KillAuraFlag",
+   Callback = function(Value)
+      getgenv().KillAuraActive = Value
+      if Value then
+         task.spawn(function()
+            while getgenv().KillAuraActive do
+               for _, p in ipairs(Players:GetPlayers()) do
+                  if IsEnemy(p) then
+                     KillPlayer(p)
+                     task.wait(0.1)
+                  end
+               end
+               task.wait(0.1)
+            end
+         end)
+      end
+   end,
+})
+
+KillAuraTab:CreateSection("— Игроки в сервере (Нажми для килла) —")
+
+for _, p in ipairs(Players:GetPlayers()) do
+   if p ~= LocalPlayer then
+      KillAuraTab:CreateButton({
+         Name = "🎯 Убить: " .. p.Name,
+         Callback = function()
+            KillPlayer(p)
+            Rayfield:Notify({ Title = "Kill Aura", Content = "Атакован: " .. p.Name, Duration = 2 })
+         end,
+      })
+   end
+end
