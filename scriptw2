@@ -1554,7 +1554,7 @@ local function KillPlayer(player)
     local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
     
     if hrp and myHRP then
-        hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -3)
+        hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -2)
         
         local combat = myChar:FindFirstChild("Combat")
         if combat and combat:FindFirstChild("RemoteUse") then
