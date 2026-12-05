@@ -1516,36 +1516,22 @@ end)
 ----------------------------------------------------
 local KillAuraTab = Window:CreateTab("☠️ Kill Aura", 4483362458)
 
-KillAuraTab:CreateSection("— Настройки —")
-
+-- Список для хранения друзей (по UserId, чтобы никто не подделал ник)
 getgenv().KillAuraWhitelist = {}
 
-KillAuraTab:CreateInput({
-   Name = "🛡️ Белый список (ники через запятую)",
-   PlaceholderText = "Например: Friend1, Friend2",
-   RemoveTextAfterFocusLost = false,
-   Callback = function(Text)
-      getgenv().KillAuraWhitelist = {}
-      for name in string.gmatch(Text, "([^,]+)") do
-         table.insert(getgenv().KillAuraWhitelist, string.lower(string.gsub(name, "^%s*(.-)%s*$", "%1")))
-      end
-   end,
-})
-
+-- Функция проверки: враг или друг?
 local function IsEnemy(player)
     if player == LocalPlayer then return false end
     if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then return false end
     
-    if getgenv().KillAuraWhitelist then
-        for _, name in ipairs(getgenv().KillAuraWhitelist) do
-            if string.lower(player.Name):find(name, 1, true) or string.lower(player.DisplayName):find(name, 1, true) then
-                return false
-            end
-        end
+    -- Если ID игрока есть в белом списке — это друг
+    if getgenv().KillAuraWhitelist[player.UserId] then
+        return false 
     end
-    return true
+    return true -- Иначе враг
 end
 
+-- Функция убийства одного игрока
 local function KillPlayer(player)
     if not IsEnemy(player) then return end
     local char = player.Character
@@ -1554,13 +1540,16 @@ local function KillPlayer(player)
     local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
     
     if hrp and myHRP then
-        hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -2)
+        -- ТП врага прямо вплотную (0, 0, -1)
+        hrp.CFrame = myHRP.CFrame * CFrame.new(0, 0, -1)
         
+        -- Атака через Combat
         local combat = myChar:FindFirstChild("Combat")
         if combat and combat:FindFirstChild("RemoteUse") then
             combat.RemoteUse:FireServer(player)
         end
         
+        -- Атака кликом
         pcall(function()
             VirtualUser:Button1Down(Vector2.new(0,0))
             VirtualUser:Button1Up(Vector2.new(0,0))
@@ -1568,7 +1557,7 @@ local function KillPlayer(player)
     end
 end
 
-KillAuraTab:CreateSection("— Действия —")
+KillAuraTab:CreateSection("— Настройки —")
 
 KillAuraTab:CreateButton({
    Name = "💀 Убить всех сейчас (Кроме друзей)",
@@ -1608,16 +1597,31 @@ KillAuraTab:CreateToggle({
    end,
 })
 
-KillAuraTab:CreateSection("— Игроки в сервере (Нажми для килла) —")
+KillAuraTab:CreateSection("— 🛡️ Выбери друзей (White List) —")
 
+-- Создаем тумблер для каждого игрока, который сейчас на сервере
 for _, p in ipairs(Players:GetPlayers()) do
    if p ~= LocalPlayer then
-      KillAuraTab:CreateButton({
-         Name = "🎯 Убить: " .. p.Name,
-         Callback = function()
-            KillPlayer(p)
-            Rayfield:Notify({ Title = "Kill Aura", Content = "Атакован: " .. p.Name, Duration = 2 })
+      KillAuraTab:CreateToggle({
+         Name = "🛡️ " .. p.Name,
+         CurrentValue = false, -- По умолчанию все враги
+         Flag = "Whitelist_" .. p.UserId,
+         Callback = function(Value)
+            if Value then
+               getgenv().KillAuraWhitelist[p.UserId] = true -- Добавили в друзья
+            else
+               getgenv().KillAuraWhitelist[p.UserId] = nil  -- Убрали из друзей
+            end
          end,
       })
    end
 end
+
+-- Если кто-то зайдет ПОСЛЕ запуска скрипта, мы просто добавим уведомление
+Players.PlayerAdded:Connect(function(newPlayer)
+    Rayfield:Notify({
+        Title = "Новый игрок",
+        Content = newPlayer.Name .. " зашел. Перезапусти скрипт, чтобы добавить его в список!",
+        Duration = 5
+    })
+end)
