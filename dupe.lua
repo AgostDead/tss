@@ -17,6 +17,7 @@ local BuiltInWhitelist = {
 9295465868,
 4802853302,
 7560427902,
+534314,
 }
 
 local isWhitelisted = false
