@@ -123,7 +123,6 @@ if not isWhitelisted then
     DeniedText.TextWrapped = true
     DeniedText.Parent = DeniedFrame
 
-    -- Dòng Tax ở DeniedGui
     local DeniedTax = Instance.new("TextLabel")
     DeniedTax.Size = UDim2.new(1, -20, 0, 36)
     DeniedTax.Position = UDim2.new(0, 10, 0, 78)
@@ -159,9 +158,12 @@ end
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-getgenv().AutoRolling = true
-getgenv().AutoReset = true
-getgenv().ResetDelay = 1.0
+----------------------------------------------------
+-- СОХРАНЕНИЕ СОСТОЯНИЯ (чтобы не сбрасывалось при респавне)
+----------------------------------------------------
+if getgenv().AutoRolling == nil then getgenv().AutoRolling = true end
+if getgenv().AutoReset == nil then getgenv().AutoReset = true end
+if getgenv().ResetDelay == nil then getgenv().ResetDelay = 1.0 end
 
 if game:GetService("CoreGui"):FindFirstChild("DupeGlitchGui_PainKillers") then
     game:GetService("CoreGui").DupeGlitchGui_PainKillers:Destroy()
@@ -197,7 +199,6 @@ MainUIStroke.Color = Color3.fromRGB(0, 170, 255)
 MainUIStroke.Thickness = 1.2
 MainUIStroke.Parent = MainFrame
 
--- Title
 local Title = Instance.new("TextLabel")
 Title.Name = "Title"
 Title.Size = UDim2.new(1, -35, 0, 32)
@@ -210,7 +211,6 @@ Title.Font = Enum.Font.SourceSansBold
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Parent = MainFrame
 
--- Minimize Button
 local MinimizeBtn = Instance.new("TextButton")
 MinimizeBtn.Name = "MinimizeBtn"
 MinimizeBtn.Size = UDim2.new(0, 22, 0, 22)
@@ -234,7 +234,6 @@ Line.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
 Line.BorderSizePixel = 0
 Line.Parent = MainFrame
 
--- Container
 local Container = Instance.new("Frame")
 Container.Name = "Container"
 Container.Size = UDim2.new(1, -16, 1, -40)
@@ -306,8 +305,6 @@ end)
 ----------------------------------------------------
 -- CONTROLS
 ----------------------------------------------------
-
--- Row 1: Roll Controls
 local Row1 = Instance.new("Frame")
 Row1.Size = UDim2.new(1, 0, 0, 26)
 Row1.BackgroundTransparency = 1
@@ -340,7 +337,6 @@ ManualRollBtn.Font = Enum.Font.SourceSansBold
 ManualRollBtn.Parent = Row1
 Instance.new("UICorner", ManualRollBtn).CornerRadius = UDim.new(0, 5)
 
--- Row 2: Reset Controls
 local Row2 = Instance.new("Frame")
 Row2.Size = UDim2.new(1, 0, 0, 26)
 Row2.BackgroundTransparency = 1
@@ -392,27 +388,66 @@ DelayInput.ClearTextOnFocus = false
 DelayInput.Parent = DelayFrame
 Instance.new("UICorner", DelayInput).CornerRadius = UDim.new(0, 4)
 
--- Logic Events
-AutoRollBtn.MouseButton1Click:Connect(function()
-    getgenv().AutoRolling = not getgenv().AutoRolling
+----------------------------------------------------
+-- ФУНКЦИИ ЗАПУСКА (СТАРАЯ ЛОГИКА)
+----------------------------------------------------
+local rollThread = nil
+local resetThread = nil
+
+local function StartAutoRoll()
+    if rollThread then task.cancel(rollThread) end
+    rollThread = task.spawn(function()
+        while getgenv().AutoRolling do
+            pcall(function()
+                ReplicatedStorage.Remote.FromLocalForServer.Area.Accept:FireServer()
+            end)
+            task.wait(0.5)
+        end
+    end)
+end
+
+local function StartAutoReset()
+    if resetThread then task.cancel(resetThread) end
+    resetThread = task.spawn(function()
+        while getgenv().AutoReset do
+            local character = LocalPlayer.Character
+            if character then
+                pcall(function() character:BreakJoints() end)
+            end
+            task.wait(getgenv().ResetDelay or 1.0)
+        end
+    end)
+end
+
+local function UpdateAutoRollButton()
     if getgenv().AutoRolling then
         AutoRollBtn.Text = "Auto Roll: ON"
         AutoRollBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 70)
         AutoRollStroke.Color = Color3.fromRGB(0, 255, 120)
-
-        task.spawn(function()
-            while getgenv().AutoRolling do
-                pcall(function()
-                    ReplicatedStorage.Remote.FromLocalForServer.Area.Accept:FireServer()
-                end)
-                task.wait(0.5)
-            end
-        end)
     else
         AutoRollBtn.Text = "Auto Roll: OFF"
         AutoRollBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
         AutoRollStroke.Color = Color3.fromRGB(55, 55, 70)
     end
+end
+
+local function UpdateAutoResetButton()
+    if getgenv().AutoReset then
+        AutoResetBtn.Text = "Auto Reset: ON"
+        AutoResetBtn.BackgroundColor3 = Color3.fromRGB(160, 35, 35)
+        AutoResetStroke.Color = Color3.fromRGB(255, 70, 70)
+    else
+        AutoResetBtn.Text = "Auto Reset: OFF"
+        AutoResetBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+        AutoResetStroke.Color = Color3.fromRGB(55, 55, 70)
+    end
+end
+
+-- Logic Events
+AutoRollBtn.MouseButton1Click:Connect(function()
+    getgenv().AutoRolling = not getgenv().AutoRolling
+    UpdateAutoRollButton()
+    if getgenv().AutoRolling then StartAutoRoll() end
 end)
 
 ManualRollBtn.MouseButton1Click:Connect(function()
@@ -423,25 +458,8 @@ end)
 
 AutoResetBtn.MouseButton1Click:Connect(function()
     getgenv().AutoReset = not getgenv().AutoReset
-    if getgenv().AutoReset then
-        AutoResetBtn.Text = "Auto Reset: ON"
-        AutoResetBtn.BackgroundColor3 = Color3.fromRGB(160, 35, 35)
-        AutoResetStroke.Color = Color3.fromRGB(255, 70, 70)
-
-        task.spawn(function()
-            while getgenv().AutoReset do
-                local character = LocalPlayer.Character
-                if character then
-                    character:BreakJoints()
-                end
-                task.wait(getgenv().ResetDelay or 1.0)
-            end
-        end)
-    else
-        AutoResetBtn.Text = "Auto Reset: OFF"
-        AutoResetBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
-        AutoResetStroke.Color = Color3.fromRGB(55, 55, 70)
-    end
+    UpdateAutoResetButton()
+    if getgenv().AutoReset then StartAutoReset() end
 end)
 
 DelayInput.FocusLost:Connect(function()
@@ -451,6 +469,22 @@ DelayInput.FocusLost:Connect(function()
     else
         DelayInput.Text = tostring(getgenv().ResetDelay)
     end
+end)
+
+----------------------------------------------------
+-- АВТО-ЗАПУСК ПОСЛЕ РЕСПАВНА / ПЕРЕЗАХОДА
+----------------------------------------------------
+UpdateAutoRollButton()
+UpdateAutoResetButton()
+DelayInput.Text = tostring(getgenv().ResetDelay)
+
+if getgenv().AutoRolling then StartAutoRoll() end
+if getgenv().AutoReset then StartAutoReset() end
+
+LocalPlayer.CharacterAdded:Connect(function(character)
+    task.wait(0.1)
+    if getgenv().AutoRolling then StartAutoRoll() end
+    if getgenv().AutoReset then StartAutoReset() end
 end)
 
 ----------------------------------------------------
@@ -536,7 +570,6 @@ ScrollPadding.PaddingLeft = UDim.new(0, 5)
 ScrollPadding.PaddingTop = UDim.new(0, 3)
 ScrollPadding.Parent = ItemsScrollFrame
 
--- Logic Search Bar
 SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
     local filter = SearchBox.Text:lower()
     for _, child in pairs(ItemsScrollFrame:GetChildren()) do
@@ -546,7 +579,6 @@ SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
     end
 end)
 
--- Logic Clear All
 ClearBtn.MouseButton1Click:Connect(function()
     for _, child in pairs(ItemsScrollFrame:GetChildren()) do
         if child:IsA("TextLabel") then
@@ -562,21 +594,21 @@ local function GetItemColor(text)
     local lowerText = text:lower()
 
     if lowerText:find("basic") then
-        return Color3.fromRGB(160, 160, 160) -- Xám
+        return Color3.fromRGB(160, 160, 160)
     elseif lowerText:find("mega") then
-        return Color3.fromRGB(255, 50, 50) -- Đỏ
+        return Color3.fromRGB(255, 50, 50)
     elseif lowerText:find("ultra") then
-        return Color3.fromRGB(170, 50, 255) -- Tím
+        return Color3.fromRGB(170, 50, 255)
     elseif lowerText:find("secret") then
-        return Color3.fromRGB(255, 105, 180) -- Hồng
+        return Color3.fromRGB(255, 105, 180)
     elseif lowerText:find("godly") then
-        return Color3.fromRGB(255, 215, 0) -- Vàng
+        return Color3.fromRGB(255, 215, 0)
     elseif lowerText:find("amethyst") then
-        return Color3.fromRGB(60, 100, 230) -- Xanh dương đậm nhẹ
+        return Color3.fromRGB(60, 100, 230)
     elseif lowerText:find("celestial") then
-        return Color3.fromRGB(255, 140, 0) -- Cam
+        return Color3.fromRGB(255, 140, 0)
     elseif lowerText:find("chrome") then
-        return Color3.fromRGB(144, 238, 144) -- Xanh lá nhạt nhẹ
+        return Color3.fromRGB(144, 238, 144)
     end
 
     return Color3.fromRGB(255, 255, 255)
@@ -589,12 +621,10 @@ local function AddItemLog(itemText)
     LogLabel.TextSize = 11
     LogLabel.TextXAlignment = Enum.TextXAlignment.Left
 
-    -- Thêm [Giờ:Phút:Giây]
     local timeStr = os.date("%H:%M:%S")
     LogLabel.Text = "[" .. timeStr .. "] " .. itemText
     LogLabel.TextColor3 = GetItemColor(itemText)
 
-    -- Nền vàng mờ nếu nhận được Celestial hoặc Chrome
     local lowerText = itemText:lower()
     if lowerText:find("celestial") or lowerText:find("chrome") then
         LogLabel.BackgroundColor3 = Color3.fromRGB(255, 230, 0)
@@ -606,7 +636,6 @@ local function AddItemLog(itemText)
 
     LogLabel.Parent = ItemsScrollFrame
 
-    -- Tự động cuộn xuống dưới
     ScrollLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
         ItemsScrollFrame.CanvasSize = UDim2.new(0, 0, 0, ScrollLayout.AbsoluteContentSize.Y + 6)
         ItemsScrollFrame.CanvasPosition = Vector2.new(0, ScrollLayout.AbsoluteContentSize.Y)
