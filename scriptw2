@@ -1500,30 +1500,127 @@ KillAuraTab:CreateToggle({
 
 KillAuraTab:CreateSection("— 🛡️ Выбери друзей (White List) —")
 
-for _, p in ipairs(Players:GetPlayers()) do
-   if p ~= LocalPlayer then
-      KillAuraTab:CreateToggle({
-         Name = "🛡️ " .. p.Name,
-         CurrentValue = false,
-         Flag = "Whitelist_" .. p.UserId,
-         Callback = function(Value)
-            if Value then
-               getgenv().KillAuraWhitelist[p.UserId] = true
-            else
-               getgenv().KillAuraWhitelist[p.UserId] = nil
+-- Интервал авто-обновления списка (в секундах)
+getgenv().WhitelistRefreshInterval = 3
+getgenv().WhitelistAutoRefresh = true
+
+local WhitelistToggles = {} -- [userId] = toggleObject
+local WhitelistState = {}   -- [userId] = true/false
+
+local function RefreshWhitelistUI()
+    local currentPlayers = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            currentPlayers[p.UserId] = p
+        end
+    end
+
+    -- 1) Удаляем тогглы для вышедших игроков
+    for userId, toggle in pairs(WhitelistToggles) do
+        if not currentPlayers[userId] then
+            pcall(function()
+                if toggle.Destroy then toggle:Destroy()
+                elseif toggle.Remove then toggle:Remove() end
+            end)
+            WhitelistToggles[userId] = nil
+            getgenv().KillAuraWhitelist[userId] = nil
+        end
+    end
+
+    -- 2) Добавляем тогглы для новых игроков
+    for userId, player in pairs(currentPlayers) do
+        if not WhitelistToggles[userId] then
+            local newToggle = KillAuraTab:CreateToggle({
+                Name = "🛡️ " .. player.Name,
+                CurrentValue = WhitelistState[userId] or false,
+                Flag = "Whitelist_" .. userId,
+                Callback = function(Value)
+                    if Value then
+                        getgenv().KillAuraWhitelist[userId] = true
+                        WhitelistState[userId] = true
+                    else
+                        getgenv().KillAuraWhitelist[userId] = nil
+                        WhitelistState[userId] = false
+                    end
+                end,
+            })
+            WhitelistToggles[userId] = newToggle
+            if WhitelistState[userId] then
+                getgenv().KillAuraWhitelist[userId] = true
             end
-         end,
-      })
-   end
+        end
+    end
 end
 
+-- Мгновенное обновление при заходе/выходе игрока
 Players.PlayerAdded:Connect(function(newPlayer)
-    Rayfield:Notify({
-        Title = "Новый игрок",
-        Content = newPlayer.Name .. " зашел. Перезапусти скрипт, чтобы добавить его в список!",
-        Duration = 5
-    })
+    if newPlayer ~= LocalPlayer then
+        RefreshWhitelistUI()
+        Rayfield:Notify({
+            Title = "Новый игрок",
+            Content = newPlayer.Name .. " добавлен в White List.",
+            Duration = 3
+        })
+    end
 end)
+
+Players.PlayerRemoving:Connect(function(leftPlayer)
+    if leftPlayer ~= LocalPlayer then
+        RefreshWhitelistUI()
+        Rayfield:Notify({
+            Title = "Игрок вышел",
+            Content = leftPlayer.Name .. " убран из White List.",
+            Duration = 3
+        })
+    end
+end)
+
+-- Периодическое авто-обновление (страховка)
+task.spawn(function()
+    while true do
+        task.wait(getgenv().WhitelistRefreshInterval or 3)
+        if getgenv().WhitelistAutoRefresh then
+            pcall(RefreshWhitelistUI)
+        end
+    end
+end)
+
+-- Первичное построение списка
+RefreshWhitelistUI()
+
+KillAuraTab:CreateSection("— ⚙️ Настройки авто-обновления —")
+
+KillAuraTab:CreateToggle({
+   Name = "🔄 Авто-обновление списка игроков",
+   CurrentValue = true,
+   Flag = "WhitelistAutoRefreshFlag",
+   Callback = function(Value)
+      getgenv().WhitelistAutoRefresh = Value
+   end,
+})
+
+KillAuraTab:CreateInput({
+   Name = "⏱️ Интервал обновления (секунды)",
+   PlaceholderText = "По умолчанию: 3",
+   RemoveTextAfterFocusLost = false,
+   Callback = function(Text)
+      local num = tonumber(Text)
+      if num and num >= 0.5 then
+         getgenv().WhitelistRefreshInterval = num
+         Rayfield:Notify({ Title = "White List", Content = "Интервал обновления: " .. num .. " сек.", Duration = 3 })
+      else
+         Rayfield:Notify({ Title = "Ошибка", Content = "Введи число ≥ 0.5", Duration = 3 })
+      end
+   end,
+})
+
+KillAuraTab:CreateButton({
+   Name = "🔁 Обновить список сейчас",
+   Callback = function()
+      RefreshWhitelistUI()
+      Rayfield:Notify({ Title = "White List", Content = "Список обновлён вручную.", Duration = 2 })
+   end,
+})
 
 ----------------------------------------------------
 -- Логгер выполнения (вебхук отключён)
