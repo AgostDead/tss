@@ -1,3 +1,4 @@
+--[[
 -- ==========================================
 -- АНТИДЕБАГ (Защита от LuaJIT/LuaRocks/Отладчиков)
 -- ==========================================
@@ -16,7 +17,7 @@ if isDebuggerAttached() then
     return warn("[TSS] Debugger detected. Terminating script to protect code.")
 end
 -- ==========================================
-
+]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
