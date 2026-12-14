@@ -1,3 +1,22 @@
+-- ==========================================
+-- АНТИДЕБАГ (Защита от LuaJIT/LuaRocks/Отладчиков)
+-- ==========================================
+local function isDebuggerAttached()
+    -- Проверка на LuaJIT (его использует SMS Nox)
+    if rawget(_G, "jit") then return true end
+    -- Проверка на наличие отладочных хуков в debug
+    local ok, info = pcall(debug.info, 1, "s")
+    if ok and info == "[C]" then return true end
+    -- Проверка на специфичные для дебаггеров глобалы
+    if rawget(_G, "lua_debug") or rawget(_G, "debugger") then return true end
+    return false
+end
+
+if isDebuggerAttached() then
+    return warn("[TSS] Debugger detected. Terminating script to protect code.")
+end
+-- ==========================================
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
